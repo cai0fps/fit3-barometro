@@ -1,55 +1,57 @@
-# Barometro Pro for Samsung Galaxy Fit 3 (`.f3x`)
+# Barometro for Samsung Galaxy Fit 3 (`.f3x`)
 
-Aplicativo nativo **`.f3x`** de barômetro ao vivo, altímetro relativo, previsão por tendência de pressão, conversões de unidade e integração com o **cache de Clima da Samsung** para **Samsung Galaxy Fit 3 (`SM-R390`, firmware `R390XXU0AZA3`)** via `fit3-toolkit`.
+Aplicativo nativo **`.f3x`** de barômetro ao vivo, altímetro barométrico de alta precisão (**fórmula internacional ISA via aproximação racional Padé 32-bit**), previsão por tendência de médio prazo, conversões de unidade e integração com o **cache de Clima da Samsung**, desenhado fielmente no **padrão visual One UI de rolagem vertical contínua** do **Samsung Galaxy Fit 3 (`SM-R390`, firmware `R390XXU0AZA3`)** via `fit3-toolkit`.
 
-## Funcionalidades (4 páginas AMOLED)
+## Design Nativo One UI (Rolagem Vertical Fluida)
 
-1. **Barometro**
-   - Pressão ao vivo (`hPa`), altitude calibrada por **QNH** (`Alt`) e valor de `QNH`.
-   - Gráfico **sparkline de 20 barras** em tempo real (barra dourada = leitura atual) + **tendência** (`Estavel`, `Firmando`, `Melhora!`, `Nublando`, `Chuva!`, `Seco/Bom`).
-   - Card dividido com **altitude relativa (`Relativo`)** e **andares estimados** (`~3,0 m/andar`).
-   - Toque no card principal para forçar leitura imediata.
+Construído com as mesmas medidas, cores e componentes das páginas nativas do sistema (`256 × 402` AMOLED, cartões de `254 px` com `radius = 26` na superfície `0x2124`, divisores de `1 px` `0x4a49`, tipografia Roboto branca/cinza `0xadd8` e controles no azul One UI `0x5ade`):
 
-2. **Altimetro**
-   - Altitude relativa em destaque, andares e **velocidade vertical (`m/s`)**.
-   - Recordes de **Subida** e **Descida** + altitude absoluta (`Alt`) com o QNH atual.
-   - **Alerta vibratório** opcional (`ON/OFF` com LED indicador): vibra ao variar ≥ `0.50 hPa` (~`4,2 m`).
-   - Botão **Salvar** persiste referência, `QNH`, `Min`/`Max` e alerta em `/user/baro.dat`.
+1. **Hero Barômetro (Topo AMOLED)**
+   - Título centralizado afastado das bordas curvas do vidro, pressão filtrada por EMA em destaque (`1013.25`), cápsula de tendência com ponto semântico (`● hPa  Estavel` / `Firmando` / `Melhora!` / `Nublando` / `Chuva!` / `Seco/Bom`) e resumo `Alt · QNH`.
+   - Toque no topo para forçar leitura imediata do sensor.
 
-3. **Unidades**
-   - Grade 2×2 ao vivo: **`mmHg`**, **`atm`**, **`inHg`** e **`psi`**.
-   - **`Min` / `Max` / `dP`** (variação no histórico).
-   - Calibração manual de **`QNH`** (`-` / `+` em passos de `1 hPa`, salva automaticamente).
+2. **Cartão Gráfico `60 s`**
+   - Sparkline ao vivo de **20 cápsulas (`3 s/barra`)** no azul One UI (última barra em branco indicando a leitura instantânea) + variação imediata.
 
-4. **Clima**
-   - Lê diretamente o cache nativo de **Clima da Samsung** sincronizado do celular: cidade (ASCII sanitizado), temperatura atual, `Max / Min` e código do ícone (`Dia/Noite`).
-   - Exibe lado a lado pressão (`hPa`), tendência barométrica e `dP`.
-   - Toque no card para recarregar o cache imediatamente (também atualiza a cada 60 s).
+3. **Cartão Altímetro**
+   - **Altitude relativa** (compensada pela densidade local do ar via curva troposférica ISA) e **andares estimados** (`~3,0 m/andar`) já visíveis na base da primeira dobra.
+   - Linhas agrupadas de **Velocidade vertical (`m/s`)** estabilizada e recordes persistentes de **Subida** e **Descida**.
+
+4. **Cartão Clima do Celular**
+   - Lê diretamente o cache nativo de **Clima da Samsung**: cidade (sanitizador UTF-8 seguro), temperatura atual, `Max / Min`, **tradução dos 24 códigos de condição da Samsung** (`Ensolarado`, `Ceu limpo`, `Sol c/ nuvens`, `Nublado`, `Chuva`, `Tempestade`, etc.) e tendência barométrica de `30 min` (imune a falsos alertas ao subir escadas).
+   - **Toque no cartão** para alternar entre múltiplas cidades sincronizadas (`1/N`) ou atualizar o cache.
+
+5. **Cartão Unidades e Extremos**
+   - Lista agrupada estilo Configurações One UI com arredondamento simétrico exato: **`mmHg`**, **`atm`**, **`inHg`**, **`psi`** e **`Min / Max`**.
+
+6. **Cartão Ajustes One UI & Pílula Centralizada**
+   - **Alerta vibratório** (`+-0.50 hPa`) com **Switch cápsula estilo One UI**.
+   - **Calibração de QNH** com botões circulares `-` / `+` (`950` a `1060 hPa`; toque no valor central restaura o padrão ISA `1013.25 hPa`).
+   - Botão pill centralizado (`216 px`) **Zerar** com confirmação de **2 toques** (`Confirmar?`).
+   - **Gesto Voltar nativo**: deslizar para a direita em qualquer ponto sai imediatamente do app com a transição original do sistema.
+   - **Persistência automática segura** (`/user/baro.dat`, formato `BAR5` retrocompatível com `BAR4`): debounce de `3 s` e auto-save ao fechar/apagar a tela.
 
 ## Endereços de firmware (`R390XXU0AZA3`, base `0x2c080000`)
 
-- `sensor_ctrl(3, cmd, arg, out)` @ `0x2c0f06dc` — barômetro (`cmd=2` liga, `cmd=1` lê `raw[0]` como float negativo em hPa, `cmd=3` desliga).
-- `weather_get_info(buf, max_n, idx, &total)` @ `0x2c1098dc` — lê `WeatherInfo` (`580 bytes`, thread-safe):
-  - `+20` (`u8`): escala (`0` = C, `1` = F)
-  - `+29` (`char[]`): cidade
-  - `+221` (`u8`): ícone/condição
-  - `+228 / +230 / +232` (`i16`): temperatura atual / máx / mín
-  - `+264` (`u8`): dia (`1`) / noite (`0`)
+- `sensor_ctrl(3, cmd, arg, out)` @ `0x2c0f06dc` — barômetro (`cmd=2` liga, `cmd=1` lê `raw[0]` como float IEEE-754 negativo em hPa, `cmd=3` desliga).
+- `weather_get_info(buf, max_n, idx, &total)` @ `0x2c1098dc` — lê `WeatherInfo` (`580 bytes`, thread-safe).
+- `lv_obj_set_scroll_dir(obj, 0x0c)` @ `0x2c27b610` — trava a rolagem estritamente na vertical para preservar o gesto horizontal de voltar do Window Manager.
 
-## Compilação (freestanding ARM Cortex-M4)
+## Compilação e Testes (freestanding ARM Cortex-M4)
 
 Requer [`yksen/fit3-toolkit`](https://github.com/yksen/fit3-toolkit) e `arm-none-eabi-gcc`:
 
 ```bash
-python3 src/f3x/build_f3x.py baro_probe.c barometro.f3x --name "Barometro" --icon icon.png
-python3 src/f3x/build_f3x.py --check barometro.f3x
+# Rodar suíte de testes unitários, geometria One UI e sanitizers (ASan + UBSan)
+make test
+
+# Compilar e validar o pacote instalável barometro.f3x
+make f3x check FIT3_TOOLKIT=/caminho/para/fit3-toolkit
 ```
 
 ## Instalação
 
-Baixe `barometro.f3x` na aba **Releases** e instale pelo `fit3-toolkit` no celular.
-
-> **Dica para a página Clima:** mantenha o app nativo de Clima da Samsung (`com.sec.android.daemonapp`) habilitado no celular e sincronizado com o Galaxy Wearable.
+Baixe `barometro.f3x` na aba **Releases** (ou gere localmente com `make f3x`) e instale pelo `fit3-toolkit` no celular.
 
 ## Licença
 
